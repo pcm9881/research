@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검색 · 리서치</title>
+<meta name="description" content="전체 기록 검색">
+<meta property="og:title" content="검색 · 리서치">
+<meta property="og:description" content="전체 기록 검색">
+<link rel="stylesheet" href="../assets/style.css">
+
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="../index.html">Automation</a>
+  <nav><a href="../index.html">전체</a></nav>
+</header>
+<main>
+<section class="day-head"><h1>검색</h1><p class="note">제목·요약·핵심 내용을 전부 뒤집니다.</p></section>
+<input id="q" type="search" placeholder="예: agent, streaming, 벤치마크…" autofocus autocomplete="off">
+<p id="stat" class="note"></p>
+<div id="results" class="cards"></div>
+<script>
+let INDEX = [];
+const $q = document.getElementById('q'), $r = document.getElementById('results'), $s = document.getElementById('stat');
+fetch('./search-index.json').then(r => r.json()).then(d => { INDEX = d; $s.textContent = d.length + '건 색인됨'; if ($q.value) run(); })
+  .catch(() => { $s.textContent = '색인을 불러올 수 없습니다 (file:// 로 열면 CORS 로 막힙니다)'; });
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function run() {
+  const terms = $q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) { $r.innerHTML = ''; $s.textContent = INDEX.length + '건 색인됨'; return; }
+  const hits = INDEX.filter(it => terms.every(t => it.h.includes(t))).slice(0, 60);
+  $s.textContent = hits.length + '건 검색됨';
+  $r.innerHTML = hits.map(it => '<article class="card compact"><div class="card-head"><span class="num">' + esc(it.d) +
+    '</span></div><h2><a href="' + esc(it.u) + '" target="_blank" rel="noopener">' + esc(it.t) +
+    '</a></h2><p class="tldr">' + esc(it.s) + '</p><div class="meta"><a class="secondary" href="./' +
+    it.d.slice(0,4) + '/' + it.d.slice(5,7) + '/' + it.d.slice(8,10) + '.html">그날의 다이제스트 →</a></div></article>').join('');
+}
+let timer; $q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 120); });
+</script>
+</main>
+<footer class="site"><span>자동 생성 · Claude Code</span></footer>
+</body>
+</html>

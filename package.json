@@ -1,20 +1,14 @@
 {
-  "name": "daily-research",
-  "version": "0.1.0",
+  "name": "automation",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "매일 아침 AI/웹개발/트렌드를 수집·큐레이션·번역해서 HTML로 기록하고 Slack으로 알리는 파이프라인",
-  "engines": {
-    "node": ">=22.5"
-  },
+  "description": "개인 자동화 플랫폼 — 잡을 추가하면 스케줄링·발송·발행·관측이 따라옵니다",
+  "engines": { "node": ">=22.5" },
+  "bin": { "auto": "./auto" },
   "scripts": {
-    "daily": "node src/cli.js run",
-    "dry": "node src/cli.js run --dry-run",
-    "collect": "node src/cli.js collect",
-    "curate": "node src/cli.js curate",
-    "render": "node src/cli.js render",
-    "notify": "node src/cli.js notify",
-    "slack:check": "node scripts/slack-check.js",
+    "status": "node auto status",
+    "doctor": "node auto doctor",
     "serve": "python3 -m http.server 4000 --directory docs"
   },
   "dependencies": {

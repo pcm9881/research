@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+/**
+ * auto — 개인 자동화 플랫폼 CLI
+ *
+ * 잡을 하나 더 만들 때 등록·확인 절차가 늘어나지 않는 것이 목표입니다.
+ * jobs/ 에 디렉토리를 추가하면 status / run / 스케줄링에 자동으로 나타납니다.
+ */
+import { parseArgs } from 'node:util';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { P, ensureDir } from './core/paths.js';
+import { loadDotenv } from './core/env.js';
+import { makeLogger } from './core/log.js';
+import { loadJobs } from './core/registry.js';
+import { runJob } from './core/runner.js';
+import { tick, shouldRun } from './core/dispatcher.js';
+import { summarize } from './core/health.js';
+import { runHistory } from './core/state.js';
+import { doctor } from './core/doctor.js';
+import { publishSite, publishJob } from './core/publish.js';
+import { today, nextFire } from './core/schedule.js';
+
+loadDotenv(path.join(P.root, '.env'));
+
+const { values: flags, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    date: { type: 'string' },
+    trigger: { type: 'string' },
+    'dry-run': { type: 'boolean', default: false },
+    force: { type: 'boolean', default: false },
+    quiet: { type: 'boolean', default: false },
+    deep: { type: 'boolean', default: false },
+    json: { type: 'boolean', default: false },
+    follow: { type: 'boolean', short: 'f', default: false },
+    help: { type: 'boolean', short: 'h', default: false },
+  },
+});
+
+const cmd = positionals[0] ?? 'status';
+const arg = positionals[1];
+
+if (flags.help || cmd === 'help') {
+  help();
+  process.exit(0);
+}
+
+const C = {
+  ok: (s) => `\x1b[32m${s}\x1b[0m`,
+  warn: (s) => `\x1b[33m${s}\x1b[0m`,
+  err: (s) => `\x1b[31m${s}\x1b[0m`,
+  dim: (s) => `\x1b[90m${s}\x1b[0m`,
+  b: (s) => `\x1b[1m${s}\x1b[0m`,
+};
+
+try {
+  await main();
+} catch (err) {
+  console.error(C.err(`오류: ${err.message}`));
+  if (process.env.DEBUG) console.error(err.stack);
+  process.exitCode = 1;
+}
+// keep-alive 소켓과 파일 스트림이 이벤트 루프를 붙들 수 있으므로 명시 종료.
+// launchd 가 이 프로세스를 기다리기 때문에 자연 종료에 의존하면 안 됩니다.
+process.exit(process.exitCode ?? 0);
+
+async function main() {
+  switch (cmd) {
+    case 'status':  return await cmdStatus();
+    case 'run':     return await cmdRun();
+    case 'tick':    return await cmdTick();
+    case 'doctor':  return void (process.exitCode = (await doctor({ deep: flags.deep })).errors ? 1 : 0);
+    case 'publish': return await cmdPublish();
+    case 'logs':    return cmdLogs();
+    case 'history': return cmdHistory();
+    case 'new':     return cmdNew();
+    default:
+      console.error(C.err(`알 수 없는 명령: ${cmd}`));
+      help();
+      process.exitCode = 1;
+  }
+}
+
+// ── status ────────────────────────────────────────────────────────────
+async function cmdStatus() {
+  const { jobs, errors } = await loadJobs({ only: arg });
+  const now = new Date();
+  const rows = jobs.map((j) => ({ ...summarize(j, now), decision: shouldRun(j, now) }));
+
+  if (flags.json) {
+    console.log(JSON.stringify({ jobs: rows, errors }, null, 2));
+    return;
+  }
+
+  console.log(C.b(`\n자동화 상태  ${C.dim(`(오늘 ${today()} KST)`)}\n`));
+
+  if (!jobs.length) {
+    console.log(C.dim('  등록된 잡이 없습니다.  auto new <name> 으로 만드세요.\n'));
+  }
+
+  const badge = {
+    ok: C.ok('정상'), stale: C.err('정체'), failing: C.err('실패'),
+    'never-run': C.dim('미실행'), 'never-succeeded': C.warn('성공없음'), disabled: C.dim('비활성'),
+  };
+
+  for (const r of rows) {
+    console.log(`  ${C.b(r.name.padEnd(18))} ${badge[r.health] ?? r.health}   ${C.dim(r.schedule)}`);
+    const last = r.lastAt
+      ? `${fmtAgo(r.lastAt)} (${r.lastStatus}${r.lastDurationMs ? `, ${Math.round(r.lastDurationMs / 1000)}s` : ''}${r.lastItems != null ? `, ${r.lastItems}건` : ''})`
+      : '없음';
+    console.log(`    ${C.dim('마지막')}  ${last}`);
+    if (r.lastOkAt && r.lastOkAt !== r.lastAt) console.log(`    ${C.dim('마지막 성공')}  ${fmtAgo(r.lastOkAt)}`);
+    console.log(`    ${C.dim('다음')}    ${r.nextAt ? fmtIn(r.nextAt) : '-'}`);
+    if (r.decision.run) console.log(`    ${C.warn('지금 실행 대상')} — ${r.decision.trigger}${r.decision.reason ? `: ${r.decision.reason}` : ''}`);
+    if (r.lastError) console.log(`    ${C.err('오류')}    ${String(r.lastError).split('\n')[0].slice(0, 120)}`);
+    console.log();
+  }
+
+  for (const e of errors) console.log(`  ${C.err('✗')} ${C.b(e.name)} — ${e.error}`);
+  if (errors.length) {
+    console.log();
+    process.exitCode = 1;
+  }
+}
+
+// ── run ───────────────────────────────────────────────────────────────
+async function cmdRun() {
+  if (!arg) throw new Error('잡 이름이 필요합니다:  auto run <job>');
+  const { jobs, errors } = await loadJobs({ only: arg });
+  if (errors.length) throw new Error(`${errors[0].name}: ${errors[0].error}`);
+  if (!jobs.length) throw new Error(`jobs/${arg} 을 찾을 수 없습니다`);
+
+  const r = await runJob(jobs[0], {
+    date: flags.date,
+    dryRun: flags['dry-run'],
+    trigger: flags.trigger ?? 'manual',
+    quiet: flags.quiet,
+    skipIfDone: flags.trigger === 'catchup' && !flags.force,
+  });
+  if (r.status === 'failed') process.exitCode = 1;
+}
+
+// ── tick (launchd 전용) ────────────────────────────────────────────────
+async function cmdTick() {
+  const log = makeLogger({ file: path.join(P.var, 'dispatcher.log'), prefix: 'tick', quiet: flags.quiet });
+  try {
+    const r = await tick({ log, force: flags.force, dryRun: flags['dry-run'] });
+    log.info(`틱 완료 — 잡 ${r.jobs}개 중 ${r.due}건 실행`);
+  } finally {
+    await log.close();
+  }
+}
+
+// ── publish ───────────────────────────────────────────────────────────
+async function cmdPublish() {
+  const log = makeLogger({ prefix: 'publish' });
+  const { jobs } = await loadJobs({ only: arg });
+  for (const j of jobs) {
+    if (j.meta.publish && typeof j.mod.render === 'function') await publishJob({ entry: j, log });
+    else log.info(`${j.name}: 발행 설정이 없습니다. 건너뜀`);
+  }
+  await publishSite({ log });
+}
+
+// ── logs / history ────────────────────────────────────────────────────
+function cmdLogs() {
+  if (!arg) throw new Error('잡 이름이 필요합니다:  auto logs <job>');
+  const date = flags.date ?? today();
+  const f = path.join(P.runs(arg, date), 'run.log');
+  if (!fs.existsSync(f)) {
+    console.log(C.dim(`${path.relative(P.root, f)} 이 없습니다.`));
+    const dir = path.join(P.var, 'runs', arg);
+    if (fs.existsSync(dir)) console.log(C.dim(`있는 날짜: ${fs.readdirSync(dir).sort().slice(-5).join(', ')}`));
+    return;
+  }
+  console.log(fs.readFileSync(f, 'utf8'));
+  if (flags.follow) console.log(C.dim(`\n실시간: tail -f ${path.relative(P.root, f)}`));
+}
+
+function cmdHistory() {
+  if (!arg) throw new Error('잡 이름이 필요합니다:  auto history <job>');
+  const rows = runHistory(arg, 20);
+  if (!rows.length) return console.log(C.dim('실행 이력이 없습니다.'));
+  console.log(C.b(`\n${arg} 최근 실행\n`));
+  for (const r of rows) {
+    const s = { ok: C.ok('ok     '), failed: C.err('failed '), running: C.warn('running'), skipped: C.dim('skipped') }[r.status] ?? r.status;
+    console.log(
+      `  ${s}  ${r.date}  ${C.dim((r.trigger ?? '').padEnd(9))}` +
+        `${r.duration_ms ? String(Math.round(r.duration_ms / 1000) + 's').padStart(6) : '     -'}` +
+        `${r.items != null ? String(r.items + '건').padStart(7) : '       '}` +
+        (r.status === 'failed' ? `  ${C.err(`[${r.stage}] ${String(r.error ?? '').split('\n')[0].slice(0, 70)}`)}` : ''),
+    );
+  }
+  console.log();
+}
+
+// ── new (스캐폴딩) ─────────────────────────────────────────────────────
+function cmdNew() {
+  if (!arg) throw new Error('잡 이름이 필요합니다:  auto new <name>');
+  if (!/^[a-z][a-z0-9-]*$/.test(arg)) throw new Error('이름은 소문자·숫자·하이픈만 (예: weekly-rollup)');
+
+  const dir = path.join(P.jobs, arg);
+  if (fs.existsSync(dir)) throw new Error(`jobs/${arg} 이 이미 있습니다`);
+
+  const tpl = path.join(P.jobs, '_template');
+  if (!fs.existsSync(tpl)) throw new Error('jobs/_template 이 없습니다');
+
+  fs.cpSync(tpl, dir, { recursive: true });
+  for (const f of fs.readdirSync(dir)) {
+    const full = path.join(dir, f);
+    if (fs.statSync(full).isFile()) {
+      fs.writeFileSync(full, fs.readFileSync(full, 'utf8').replaceAll('__JOB_NAME__', arg));
+    }
+  }
+
+  const skillDir = ensureDir(path.join(P.skills, arg));
+  const skillFile = path.join(skillDir, 'SKILL.md');
+  if (!fs.existsSync(skillFile)) {
+    fs.writeFileSync(
+      skillFile,
+      `---\nname: ${arg}\ndescription: ${arg} 잡의 판단·요약 단계. var/work/${arg}/<date>/${arg}.in.json 을 읽고 ${arg}.out.json 을 씁니다.\n---\n\n# ${arg}\n\n프롬프트 버전: \`v1\`\n\n## 입력\n\n\`var/work/${arg}/<date>/${arg}.in.json\`\n\n## 할 일\n\n(여기에 판단 기준을 씁니다)\n\n## 출력\n\n\`var/work/${arg}/<date>/${arg}.out.json\` 에 씁니다. **HTML 을 만들지 마세요** — JSON 만 씁니다.\n`,
+    );
+  }
+
+  console.log(C.ok(`\njobs/${arg}/ 생성됨`));
+  console.log(`  ${C.dim('잡 정의')}   jobs/${arg}/job.js`);
+  console.log(`  ${C.dim('스킬')}     .claude/skills/${arg}/SKILL.md`);
+  console.log(`\n다음: job.js 의 meta.schedule 과 run() 을 채우고`);
+  console.log(`      ${C.b(`auto run ${arg} --dry-run`)}\n`);
+}
+
+// ── 표시 헬퍼 ──────────────────────────────────────────────────────────
+function fmtAgo(iso) {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  if (min < 1440) return `${Math.round(min / 60)}시간 전`;
+  return `${Math.round(min / 1440)}일 전`;
+}
+
+function fmtIn(iso) {
+  const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+  const t = new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  if (min < 60) return `${t} (${min}분 후)`;
+  if (min < 1440) return `${t} (${Math.round(min / 60)}시간 후)`;
+  return `${t} (${Math.round(min / 1440)}일 후)`;
+}
+
+function help() {
+  console.log(`
+${C.b('auto')} — 개인 자동화 플랫폼
+
+  ${C.b('auto status')} [job]        모든 잡의 상태 / 마지막 실행 / 다음 예정
+  ${C.b('auto run')} <job>           수동 실행
+  ${C.b('auto doctor')}              환경 진단 (TCC, PATH, claude, Slack, 잡)
+  ${C.b('auto new')} <name>          잡 스캐폴딩 (job.js + SKILL.md)
+  ${C.b('auto history')} <job>       최근 실행 이력
+  ${C.b('auto logs')} <job>          해당 날짜 로그
+  ${C.b('auto publish')} [job]       digest → HTML 재생성
+  ${C.b('auto tick')}                디스패처 (launchd 가 호출)
+
+옵션
+  --date YYYY-MM-DD    대상 날짜 (기본: 오늘 KST)
+  --dry-run            Slack 전송 안 함. ${C.warn('개발 중엔 항상 이것부터')}
+  --force              중복/스케줄 검사 무시
+  --deep               doctor: Slack 채널까지 확인
+  --json               status: 기계 판독용 출력
+
+예시
+  auto run daily-research --dry-run
+  auto run daily-research --date 2026-08-17
+  auto status --json | jq '.jobs[] | select(.health != "ok")'
+`);
+}

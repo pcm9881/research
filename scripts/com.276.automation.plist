@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  잡이 몇 개가 되든 launchd 에이전트는 이것 하나뿐입니다.
+  5분마다 디스패처가 깨어나 cron 에 맞는 잡만 골라 서브프로세스로 띄웁니다.
+
+  설치:  ./scripts/install.sh
+  제거:  launchctl bootout gui/$(id -u)/com.276.automation
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.276.automation</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__PROJECT_DIR__/scripts/tick.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__PROJECT_DIR__</string>
+
+  <!-- 5분마다. 디스패처는 할 일이 없으면 수백 ms 안에 끝납니다. -->
+  <key>StartInterval</key>
+  <integer>300</integer>
+
+  <!-- 로그인/절전 해제 시 즉시 한 번. 놓친 실행은 catchup 이 복구합니다. -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>__PROJECT_DIR__/var/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>__PROJECT_DIR__/var/launchd.err.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>LANG</key>
+    <string>ko_KR.UTF-8</string>
+    <key>TZ</key>
+    <string>Asia/Seoul</string>
+  </dict>
+
+  <key>ProcessType</key>
+  <string>Background</string>
+
+  <!-- 디스패처가 잡을 기다리므로 넉넉히. 잡별 타임아웃은 meta.timeout 이 담당. -->
+  <key>ExitTimeOut</key>
+  <integer>1800</integer>
+</dict>
+</plist>

@@ -1,0 +1,141 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { P, ensureDir } from './paths.js';
+import { makeLogger } from './log.js';
+import { stateFor, startRun, finishRun, succeededOn } from './state.js';
+import { acquireJobLock } from './lock.js';
+import { makeClaude } from './claude.js';
+import { deliver, failureAlert } from './slack.js';
+import { publishJob } from './publish.js';
+import { today, timeOnDate } from './schedule.js';
+import { fetchWithRetry, sleep, mapLimit } from './util.js';
+
+/**
+ * 잡 1개 실행. 플랫폼이 책임지는 모든 것이 여기 모여 있습니다:
+ * 락 / 타임아웃 / 단계 추적 / 상태기록 / 아카이브 / 발행 / 발송 / 실패알림.
+ *
+ * 잡은 run(ctx) 하나만 구현하면 됩니다.
+ */
+export async function runJob(entry, opts = {}) {
+  const { meta, mod, name } = entry;
+  const date = opts.date ?? today();
+  const dryRun = !!opts.dryRun;
+  const trigger = opts.trigger ?? 'manual';
+
+  const workDir = ensureDir(P.work(name, date));
+  const runDir = ensureDir(P.runs(name, date));
+  const log = makeLogger({ file: path.join(runDir, 'run.log'), prefix: name, quiet: opts.quiet });
+
+  // ── 중복 실행 방지 ────────────────────────────────────────────────
+  const release = acquireJobLock(name);
+  if (!release) {
+    log.warn(`${name} 이 이미 실행 중입니다 (락). 이번 실행은 건너뜁니다.`);
+    return { status: 'skipped', reason: 'locked' };
+  }
+
+  if (opts.skipIfDone && succeededOn(name, date)) {
+    log.info(`${date} 는 이미 성공했습니다. 건너뜁니다.`);
+    release();
+    return { status: 'skipped', reason: 'already-succeeded' };
+  }
+
+  const runId = startRun(name, date, trigger);
+  const state = stateFor(name);
+  let stage = 'run';
+  const t0 = Date.now();
+
+  const ctx = {
+    job: name,
+    date,
+    dryRun,
+    workDir,
+    runDir,
+    cacheDir: ensureDir(P.cache(name)),
+    log,
+    state,
+    http: fetchWithRetry,
+    sleep,
+    mapLimit,
+    /** 판단이 필요한 부분만 Claude Code 에 위임 */
+    claude: makeClaude({ job: name, date, workDir, log, dryRun }),
+    /** 진행 단계 표시 — 실패 시 어디였는지 기록됩니다 */
+    stage: (s) => {
+      stage = s;
+      log.stage(s);
+    },
+  };
+
+  try {
+    log.info(`▶ ${name} (${date}, ${trigger}${dryRun ? ', dry-run' : ''})`);
+
+    // ── 잡 본체 ─────────────────────────────────────────────────────
+    const result = await withTimeout(mod.run(ctx), meta.timeoutMs, `${name} 타임아웃 (${meta.timeoutMs / 1000}s)`);
+    if (!result) throw new Error('run() 이 결과를 반환하지 않았습니다');
+
+    const items = Array.isArray(result.items) ? result.items.length : null;
+
+    // ── 아카이브 (커밋 대상. 렌더링을 다시 돌릴 수 있는 원본) ──────────
+    stage = 'archive';
+    const archiveDir = ensureDir(P.archive(name));
+    fs.writeFileSync(
+      path.join(archiveDir, `${date}.json`),
+      JSON.stringify({ date, job: name, generatedAt: new Date().toISOString(), ...result }, null, 2),
+    );
+
+    // ── 발행 ────────────────────────────────────────────────────────
+    if (meta.publish && typeof mod.render === 'function') {
+      ctx.stage('발행');
+      await publishJob({ entry, log });
+    }
+
+    // ── 발송 (deliverAt 까지 대기) ────────────────────────────────────
+    if (meta.notify.length) {
+      ctx.stage('발송');
+      await waitForDeliveryTime({ meta, date, log, dryRun, isManual: trigger === 'manual' });
+      await deliver({ job: mod, meta, date, result, state, log, dryRun });
+    }
+
+    finishRun(runId, { status: 'ok', items });
+    log.ok(`✔ ${name} 완료 (${Math.round((Date.now() - t0) / 1000)}s${items != null ? `, ${items}건` : ''})`);
+    return { status: 'ok', result, items };
+  } catch (err) {
+    finishRun(runId, { status: 'failed', stage, error: err.stack ?? err.message });
+    log.error(`✖ [${stage}] ${err.message}`);
+    if (!dryRun) {
+      await failureAlert({ job: name, date, stage, error: err.message, log }).catch(() => {});
+    }
+    return { status: 'failed', stage, error: err };
+  } finally {
+    release();
+    // await 필수: 여기서 기다리지 않으면 auto 의 process.exit 이 버퍼에 남은
+    // 로그를 잘라먹습니다. 마지막 몇 줄이 실패 원인인 경우가 많으므로 치명적입니다.
+    await log.close();
+  }
+}
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).finally(() => clearTimeout(timer)),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]);
+}
+
+/**
+ * 결과가 08:40 에 준비돼도 09:00 에 보냅니다.
+ * 수동 실행이나 과거 날짜 재실행에서는 기다리지 않습니다.
+ */
+async function waitForDeliveryTime({ meta, date, log, dryRun, isManual }) {
+  if (!meta.deliverAt || dryRun || isManual || date !== today()) return;
+  const target = +timeOnDate(date, meta.deliverAt, meta.timezone);
+  const waitMs = target - Date.now();
+  if (waitMs <= 0) return;
+  if (waitMs > 2 * 60 * 60 * 1000) {
+    log.warn(`발송 예정(${meta.deliverAt})까지 2시간 넘게 남아 대기하지 않고 즉시 보냅니다.`);
+    return;
+  }
+  log.info(`${meta.deliverAt} 발송까지 ${Math.round(waitMs / 1000)}초 대기…`);
+  await sleep(waitMs);
+}
