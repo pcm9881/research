@@ -80,21 +80,49 @@ export function runScore(ctx, items) {
     it.score_breakdown = { base, boost, mute, crossSource, freshness, weight: it.source_weight };
   }
 
-  // ── 5. 후보 선정 — 워치리스트는 점수 무관 무조건 통과 ─────────────────
-  const watched = pool.filter((it) => it.watched);
-  const rest = pool
-    .filter((it) => !it.watched)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, Math.max(0, interests.candidatePoolSize - watched.length));
+  // ── 5. 후보 선정 ────────────────────────────────────────────────────
+  //  (1) 워치리스트 — 점수 무관 무조건 통과
+  //  (2) 주제별 최소 할당석 — 각 주제 안에서 점수 순
+  //  (3) 남은 자리 — 전역 점수 순
+  const size = interests.candidatePoolSize;
+  const picked = new Set();
+  const take = (it) => picked.add(it.id);
 
-  const candidates = [...watched, ...rest]
-    .sort((a, b) => b.score - a.score)
+  const watched = pool.filter((it) => it.watched);
+  watched.forEach(take);
+
+  const byScore = [...pool].sort((a, b) => b.score - a.score);
+
+  const quotaLog = [];
+  for (const [topic, want] of Object.entries(interests.quota ?? {})) {
+    if (picked.size >= size) break;
+    const room = Math.min(want, size - picked.size);
+    let got = 0;
+    for (const it of byScore) {
+      if (got >= room) break;
+      if (picked.has(it.id)) continue;
+      if (!(it.topics ?? []).includes(topic)) continue;
+      take(it);
+      got++;
+    }
+    quotaLog.push(`${topic} ${got}/${want}`);
+  }
+
+  // 할당석을 다 채우지 못했으면 그만큼 전역 상위로 메웁니다
+  for (const it of byScore) {
+    if (picked.size >= size) break;
+    if (!picked.has(it.id)) take(it);
+  }
+
+  const candidates = byScore
+    .filter((it) => picked.has(it.id))
     .map(({ _tokens, ...rest }) => rest);
 
   ctx.log.info(
     `중복 제거: ${items.length} → ${afterUrl}(URL) → ${afterCluster}(유사제목) → ` +
       `${afterSuppress}(재등장억제) → 후보 ${candidates.length}건` +
-      (watched.length ? ` (워치리스트 ${watched.length}건 강제통과)` : ''),
+      (watched.length ? ` · 워치리스트 ${watched.length}건` : '') +
+      (quotaLog.length ? ` · 할당 ${quotaLog.join(', ')}` : ''),
   );
   return candidates;
 }

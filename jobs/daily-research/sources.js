@@ -120,30 +120,129 @@ export const sources = [
   },
 
   // ─── Web Development ────────────────────────────────────────────────
-  // 참고: 2026-08 셋업 시점에 web.dev / Chrome Developers 의 static feed 는
-  // 최신 글이 5~6월에 멈춰 있었습니다. 켜두는 비용은 HTTP 요청 1회뿐이고
-  // 발행이 재개되면 자동으로 잡히므로 그대로 둡니다. 2주 뒤에도 0건이면 끄세요.
+  // 2026-08-18 에 후보 피드 25개의 최신 발행일을 실측해서 정리했습니다.
+  // 판정 기준: 최신 글이 3주 이내면 살림, 2개월 넘으면 버림.
+  // 다시 점검할 때는 curl 로 <pubDate>/<updated> 최신값만 보면 됩니다.
   {
-    id: 'webdev-google',
-    label: 'web.dev',
+    id: 'react',
+    label: 'React Blog',
+    type: 'rss',
+    enabled: true, // 실측 2026-08-17 발행 — "빈도 낮다"던 앞선 판단이 틀렸습니다
+    weight: 1.4,   // 공식 발표라 드물지만 나오면 중요
+    topics: ['web'],
+    max: 4,
+    maxAgeHours: 336,
+    url: 'https://react.dev/rss.xml',
+  },
+  {
+    id: 'nodejs',
+    label: 'Node.js',
+    type: 'rss',
+    enabled: true,
+    weight: 1.2,
+    topics: ['web', 'infra'],
+    max: 5,
+    maxAgeHours: 336,
+    url: 'https://nodejs.org/en/feed/blog.xml',
+  },
+  {
+    id: 'typescript',
+    label: 'TypeScript',
+    type: 'rss',
+    enabled: true,
+    weight: 1.3,
+    topics: ['web'],
+    max: 4,
+    maxAgeHours: 504, // 릴리스 주기가 길어 3주까지 허용
+    url: 'https://devblogs.microsoft.com/typescript/feed/',
+  },
+  {
+    id: 'webkit',
+    label: 'WebKit',
+    type: 'rss',
+    enabled: true,
+    weight: 1.2, // 브라우저 엔진·표준 동향
+    topics: ['web'],
+    max: 4,
+    maxAgeHours: 336,
+    url: 'https://webkit.org/feed/',
+  },
+  {
+    id: 'deno',
+    label: 'Deno',
+    type: 'rss',
+    enabled: true,
+    weight: 1.0,
+    topics: ['web', 'tool'],
+    max: 4,
+    maxAgeHours: 168,
+    url: 'https://deno.com/feed',
+  },
+  {
+    id: 'bun',
+    label: 'Bun',
+    type: 'rss',
+    enabled: true,
+    weight: 1.0,
+    topics: ['web', 'tool'],
+    max: 4,
+    maxAgeHours: 168,
+    url: 'https://bun.sh/rss.xml',
+  },
+  {
+    id: 'jsweekly',
+    label: 'JavaScript Weekly',
+    type: 'rss',
+    enabled: true,
+    weight: 1.3, // 이미 사람이 큐레이션한 주간지 — 신호 대 잡음비가 높음
+    topics: ['web'],
+    max: 3,
+    maxAgeHours: 336,
+    url: 'https://javascriptweekly.com/rss',
+  },
+  {
+    id: 'frontend-focus',
+    label: 'Frontend Focus',
     type: 'rss',
     enabled: true,
     weight: 1.2,
     topics: ['web'],
-    max: 8,
-    maxAgeHours: 168,
-    url: 'https://web.dev/static/blog/feed.xml',
+    max: 3,
+    maxAgeHours: 336,
+    url: 'https://frontendfoc.us/rss',
   },
   {
-    id: 'chrome-dev',
-    label: 'Chrome Developers',
+    id: 'css-tricks',
+    label: 'CSS-Tricks',
     type: 'rss',
     enabled: true,
-    weight: 1.1,
+    weight: 1.0,
     topics: ['web'],
-    max: 8,
+    max: 5,
     maxAgeHours: 168,
-    url: 'https://developer.chrome.com/static/blog/feed.xml',
+    url: 'https://css-tricks.com/feed/',
+  },
+  {
+    id: 'smashing',
+    label: 'Smashing Magazine',
+    type: 'rss',
+    enabled: true,
+    weight: 0.9,
+    topics: ['web'],
+    max: 4,
+    maxAgeHours: 168,
+    url: 'https://www.smashingmagazine.com/feed/',
+  },
+  {
+    id: 'svelte',
+    label: 'Svelte',
+    type: 'rss',
+    enabled: true,
+    weight: 0.9,
+    topics: ['web'],
+    max: 3,
+    maxAgeHours: 336,
+    url: 'https://svelte.dev/blog/rss.xml',
   },
   {
     id: 'vercel',
@@ -168,16 +267,34 @@ export const sources = [
     url: 'https://blog.cloudflare.com/rss/',
   },
   {
-    id: 'react',
-    label: 'React Blog',
+    id: 'astro',
+    label: 'Astro',
     type: 'rss',
-    enabled: false, // 발행 빈도가 낮아 켜둬도 대부분 빈손
-    weight: 1.3,
+    enabled: false, // 실측 12일 전 — 느린 편이라 일단 대기
+    weight: 0.8,
     topics: ['web'],
     max: 3,
-    maxAgeHours: 168,
-    url: 'https://react.dev/rss.xml',
+    maxAgeHours: 336,
+    url: 'https://astro.build/rss.xml',
   },
+
+  // ─── 실측 결과 죽어 있어 끈 것들 (2026-08-18) ──────────────────────────
+  // 되살아나면 다시 켜세요. 판단 근거를 남겨두는 게 재조사 비용을 줄입니다.
+  { id: 'webdev-google', label: 'web.dev', type: 'rss', enabled: false,
+    weight: 1.2, topics: ['web'], max: 8, maxAgeHours: 168,
+    url: 'https://web.dev/static/blog/feed.xml' },          // 최신 2026-05-29
+  { id: 'chrome-dev', label: 'Chrome Developers', type: 'rss', enabled: false,
+    weight: 1.1, topics: ['web'], max: 8, maxAgeHours: 168,
+    url: 'https://developer.chrome.com/static/blog/feed.xml' }, // 최신 2026-06-22
+  { id: 'mdn', label: 'MDN Blog', type: 'rss', enabled: false,
+    weight: 1.1, topics: ['web'], max: 4, maxAgeHours: 336,
+    url: 'https://developer.mozilla.org/en-US/blog/rss.xml' },  // 최신 2026-06-15
+  { id: 'tailwind', label: 'Tailwind CSS', type: 'rss', enabled: false,
+    weight: 0.9, topics: ['web'], max: 3, maxAgeHours: 336,
+    url: 'https://tailwindcss.com/feeds/feed.xml' },        // 최신 2026-05-08
+  { id: 'v8', label: 'V8', type: 'rss', enabled: false,
+    weight: 1.1, topics: ['web'], max: 3, maxAgeHours: 336,
+    url: 'https://v8.dev/blog.atom' },                      // 최신 2025-08-04 (1년 전)
 
   // ─── 트렌드 ──────────────────────────────────────────────────────────
   {
@@ -215,30 +332,37 @@ export const sources = [
     window: 'week',
   },
 
-  // ─── 한국 기술블로그 (Phase 2 후보) ────────────────────────────────────
+  // ─── 한국 기술블로그 (2026-08-18 실측) ────────────────────────────────
+  // 이미 한국어라 번역 단계를 건너뜁니다(lang: 'ko').
   {
-    id: 'toss-tech',
-    label: '토스 기술블로그',
-    type: 'rss',
-    enabled: false,
-    weight: 1.1,
-    topics: ['kr', 'web'],
-    max: 4,
-    lang: 'ko',
-    maxAgeHours: 168,
-    url: 'https://toss.tech/rss.xml',
+    id: 'toss-tech', label: '토스 기술블로그', type: 'rss', enabled: true,
+    weight: 1.2, topics: ['kr', 'web'], max: 4, lang: 'ko',
+    maxAgeHours: 336, url: 'https://toss.tech/rss.xml',              // 최신 당일
   },
   {
-    id: 'woowahan',
-    label: '우아한형제들 기술블로그',
-    type: 'rss',
-    enabled: false,
-    weight: 1.0,
-    topics: ['kr', 'web'],
-    max: 4,
-    lang: 'ko',
-    maxAgeHours: 168,
-    url: 'https://techblog.woowahan.com/feed/',
+    id: 'line-tech', label: 'LY(라인) 기술블로그', type: 'rss', enabled: true,
+    weight: 1.0, topics: ['kr', 'web'], max: 4, lang: 'ko',
+    maxAgeHours: 336, url: 'https://techblog.lycorp.co.jp/ko/feed/index.xml',
+  },
+  {
+    id: 'daangn', label: '당근 기술블로그', type: 'rss', enabled: true,
+    weight: 1.0, topics: ['kr', 'web'], max: 3, lang: 'ko',
+    maxAgeHours: 336, url: 'https://medium.com/feed/daangn',
+  },
+  {
+    id: 'naver-d2', label: '네이버 D2', type: 'rss', enabled: true,
+    weight: 1.0, topics: ['kr', 'web'], max: 3, lang: 'ko',
+    maxAgeHours: 336, url: 'https://d2.naver.com/d2.atom',
+  },
+  {
+    id: 'woowahan', label: '우아한형제들 기술블로그', type: 'rss', enabled: true,
+    weight: 1.0, topics: ['kr', 'web'], max: 3, lang: 'ko',
+    maxAgeHours: 504, url: 'https://techblog.woowahan.com/feed/',    // 12일 주기
+  },
+  {
+    id: 'kakao', label: '카카오 기술블로그', type: 'rss', enabled: true,
+    weight: 0.9, topics: ['kr', 'web'], max: 3, lang: 'ko',
+    maxAgeHours: 504, url: 'https://tech.kakao.com/feed/',
   },
 ];
 

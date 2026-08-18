@@ -48,20 +48,31 @@ export function makeClaude({ job, date, workDir, log, dryRun }) {
           : ` 이전 시도가 스키마 검증에 실패했습니다. 반드시 고칠 것: ${lastErrors.slice(0, 6).join(' / ')}`;
 
       // 슬롯 안에서만 실제 호출 — 잡 간 직렬화 지점
-      await withSlot('claude', MAX_CONCURRENT, () =>
-        invoke({
-          args: [
-            '-p', `/${skill} ${job} ${date}${hint}`,
-            '--allowedTools', allowedTools,
-            '--permission-mode', 'acceptEdits',
-            '--max-turns', '60',
-            '--output-format', 'json',
-          ],
-          logFile: path.join(workDir, `${skill}.claude.log`),
-          timeoutMs,
-          log,
-        }),
-      { log });
+      try {
+        await withSlot('claude', MAX_CONCURRENT, () =>
+          invoke({
+            args: [
+              '-p', `/${skill} ${job} ${date}${hint}`,
+              '--allowedTools', allowedTools,
+              '--permission-mode', 'acceptEdits',
+              '--max-turns', '60',
+              '--output-format', 'json',
+            ],
+            logFile: path.join(workDir, `${skill}.claude.log`),
+            timeoutMs,
+            log,
+          }),
+        { log });
+      } catch (err) {
+        // 타임아웃은 재시도하지 않습니다 — 한 번 더 돌리면 남은 예산을 확실히
+        // 넘기고, 발송 시각까지 못 맞춥니다. 그 외(프로세스 크래시 등)는
+        // 일시적일 수 있으므로 남은 횟수만큼 다시 시도합니다.
+        const isTimeout = /타임아웃/.test(err.message);
+        if (isTimeout || attempt === retries) throw err;
+        lastErrors = [err.message];
+        log.warn(`Claude Code 호출 실패, 재시도합니다 (${attempt + 1}/${retries + 1}): ${err.message}`);
+        continue;
+      }
 
       if (!fs.existsSync(outFile)) {
         lastErrors = [`${skill}.out.json 이 생성되지 않았습니다`];

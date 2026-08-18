@@ -17,7 +17,9 @@ export const meta = {
   description: '매일 아침 AI·웹개발·트렌드 리서치 다이제스트',
   schedule: '30 8 * * *',   // 08:30 KST 시작
   deliverAt: '09:00',       // 결과가 일찍 준비돼도 09:00 에 발송
-  timeout: '15m',
+  // 실측: 후보 60건 큐레이션에 8~9분. 여유를 두되 09:00 발송에는 늦지 않게
+  // (08:30 시작 → 최악 08:55 종료). 절전 방지는 core/runner.js 가 담당합니다.
+  timeout: '25m',
   catchup: true,            // 맥이 자서 놓쳤으면 깨어날 때 복구
   catchupGrace: '10h',
   skill: 'daily-digest',    // .claude/skills/daily-digest/SKILL.md
@@ -69,7 +71,7 @@ export async function run(ctx) {
         content: (c.content ?? '').slice(0, 6000),
       })),
     },
-    { schema: DIGEST_SCHEMA, timeout: '12m', retries: 1 },
+    { schema: DIGEST_SCHEMA, timeout: '18m', retries: 1 },
   );
 
   // id/url 은 입력값을 신뢰합니다 — LLM 이 링크를 바꿔 쓰는 사고를 막습니다.

@@ -112,7 +112,17 @@ export async function doctor({ deep = false } = {}) {
     add('warn', 'launchd', '등록되지 않았습니다', './scripts/install.sh 를 실행하세요.');
   }
 
-  // 절전 시 실행 보완.
+  // 실행 중 절전 방지. 이게 없으면 잡이 도는 도중 맥이 자면서 Claude Code 가
+  // 정지하고, setTimeout 도 멈춰 타임아웃이 몇 배 늦게 발화합니다 (실제로 겪음).
+  const caffeinate = which('caffeinate');
+  add(
+    caffeinate ? 'ok' : 'warn',
+    '실행 중 절전 방지',
+    caffeinate ? `caffeinate @ ${caffeinate}` : 'caffeinate 를 찾을 수 없습니다',
+    caffeinate ? null : '잡 실행 도중 맥이 잠들면 중간에 정지합니다.',
+  );
+
+  // 예정 시각에 깨우기 (실행 중 방지와는 다른 문제).
   // 주의: `pmset -g sched` 의 "Scheduled power events" 는 캘린더·분석 등
   // 시스템이 잡아둔 일회성 wake 라서 여기 뭔가 있다고 우리가 커버되는 게
   // 아닙니다. 우리가 원하는 건 `pmset repeat` 이 만드는

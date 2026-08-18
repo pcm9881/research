@@ -5,10 +5,10 @@
   <description>매일 아침 AI·웹개발·트렌드 큐레이션</description>
   <language>ko</language>
   <item>
-    <title>2026-08-18 — AI가 쓴 코드와 AI에게 읽힐 문서를 누가 검증하는가 — 오늘 올라온 사고와 도구가 같은 질문을 하고 있다.</title>
+    <title>2026-08-18 — 모델 값은 절반이 됐는데, 모델이 내놓은 숫자와 문서를 어디까지 믿을지는 오늘 더 어려워졌다.</title>
     <link>https://pcm9881.github.io/automation/research/2026/08/18.html</link>
     <guid isPermaLink="true">https://pcm9881.github.io/automation/research/2026/08/18.html</guid>
     <pubDate>Tue, 18 Aug 2026 00:00:00 GMT</pubDate>
-    <description>Copilot이 안전하다고 본 PR이 Snowflake Jira를 열었다 · 27B 로컬 모델이 지능 지수 52점을 찍었다 · GPT-5.6 Sol, 입력 $2.50·출력 $15로 반값 · 챗봇을 겨냥해 설계된 가짜 싱크탱크 · AirTag가 밝혀낸 Amazon의 희귀서 파괴 스캔</description>
+    <description>벤치마크의 종말, 이제 누구나 이길 수 있다 · Cursor가 코드 호스팅을 시작했다 · GPT-5.6 Sol 값이 절반이 됐다 · 챗봇에게 읽히려고 만들어진 가짜 싱크탱크 · 모델 변환 절차를 스킬로 만들어 7개를 돌렸다</description>
   </item>
 </channel></rss>

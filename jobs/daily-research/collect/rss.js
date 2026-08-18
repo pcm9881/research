@@ -1,9 +1,15 @@
 import Parser from 'rss-parser';
 import { hoursAgo, stripHtml, truncate } from '../../../core/util.js';
 
+// 여러 사이트(naver-d2 등)가 봇처럼 보이는 UA 에 406/403 을 돌려줍니다.
+// Reddit 에서도 같은 문제를 겪어 브라우저 UA 로 통일했습니다.
 const parser = new Parser({
   timeout: 15000,
-  headers: { 'user-agent': 'daily-research/0.1 (personal digest bot)' },
+  headers: {
+    'user-agent':
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+    accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
+  },
 });
 
 /** 범용 RSS/Atom 어댑터. 소스 대부분이 이걸 씁니다. */

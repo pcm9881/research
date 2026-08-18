@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { P, ensureDir } from './paths.js';
 import { makeLogger } from './log.js';
 import { stateFor, startRun, finishRun, succeededOn } from './state.js';
@@ -41,6 +42,7 @@ export async function runJob(entry, opts = {}) {
 
   const runId = startRun(name, date, trigger);
   const state = stateFor(name);
+  const wake = preventSleep(log);
   let stage = 'run';
   const t0 = Date.now();
 
@@ -106,10 +108,44 @@ export async function runJob(entry, opts = {}) {
     }
     return { status: 'failed', stage, error: err };
   } finally {
+    wake();
     release();
     // await 필수: 여기서 기다리지 않으면 auto 의 process.exit 이 버퍼에 남은
     // 로그를 잘라먹습니다. 마지막 몇 줄이 실패 원인인 경우가 많으므로 치명적입니다.
     await log.close();
+  }
+}
+
+/**
+ * 잡이 도는 동안 맥이 잠들지 않게 합니다.
+ *
+ * 왜 필요한가: 2026-08-18 실행에서 맥이 Deep Idle 로 들어가 Claude Code 가
+ * 중간에 정지했고, setTimeout 은 절전 중 진행하지 않아 720초 타이머가 88분
+ * 뒤에야 발화했습니다. 즉 (1) 잡이 완료되지 못하고 (2) 타임아웃도 무의미해집니다.
+ *
+ * `caffeinate -i -w <pid>` 는 해당 PID 가 살아 있는 동안만 idle sleep 을 막고,
+ * 우리 프로세스가 죽으면 알아서 종료되므로 정리할 것이 없습니다.
+ * 뚜껑을 닫은 경우까지 막지는 못합니다 — 그건 catchup 이 복구합니다.
+ */
+function preventSleep(log) {
+  if (process.platform !== 'darwin') return () => {};
+  try {
+    const child = spawn('caffeinate', ['-i', '-w', String(process.pid)], {
+      stdio: 'ignore',
+      detached: true,
+    });
+    child.unref();
+    child.on('error', (err) => log.warn(`caffeinate 실행 실패(절전 방지 없음): ${err.message}`));
+    return () => {
+      try {
+        child.kill();
+      } catch {
+        /* 이미 죽었으면 무시 */
+      }
+    };
+  } catch (err) {
+    log.warn(`caffeinate 를 띄우지 못했습니다: ${err.message}`);
+    return () => {};
   }
 }
 
