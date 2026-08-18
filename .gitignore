@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.local
+
+# 중간 산출물 — 재생성 가능
+work/
+cache/
+runs/
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+.DS_Store
+.gstack/

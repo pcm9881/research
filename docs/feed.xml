@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Daily Research</title>
+  <link>https://example.github.io/research</link>
+  <description>매일 아침 AI·웹개발·트렌드 큐레이션</description>
+  <language>ko</language>
+  <item>
+    <title>2026-08-18 — AI가 쓴 글에 지문을 새기기 시작한 날이자, AI가 짠 코드가 AI에게 뚫린 날이다.</title>
+    <link>https://example.github.io/research/2026/08/18.html</link>
+    <guid isPermaLink="true">https://example.github.io/research/2026/08/18.html</guid>
+    <pubDate>Tue, 18 Aug 2026 00:00:00 GMT</pubDate>
+    <description>Claude 워터마크는 단어 선택 자체를 바꾼다 · Copilot Autofix가 만든 구멍, AI가 5일 만에 뚫었다 · Qwen 3.8 27B, 좋은 모델인데 기본값이 문제다 · GPT-5.6 Sol, 객체 탐지가 13.8에서 46.2로 뛰었다 · DuckDB가 서버가 된다 — v2.0 미리보기</description>
+  </item>
+</channel></rss>

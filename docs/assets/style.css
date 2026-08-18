@@ -1,0 +1,273 @@
+/* Daily Research — 읽는 데 방해되지 않는 것이 유일한 목표입니다. */
+
+:root {
+  --bg: #fbfbf9;
+  --surface: #ffffff;
+  --border: #e6e4de;
+  --text: #1a1a18;
+  --muted: #6b6a64;
+  --faint: #9a9891;
+  --accent: #b5541f;
+  --accent-soft: #f5ece6;
+  --radius: 10px;
+  --maxw: 46rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16161a;
+    --surface: #1d1d22;
+    --border: #2e2e35;
+    --text: #e8e6e1;
+    --muted: #9d9b95;
+    --faint: #6e6c68;
+    --accent: #e08a55;
+    --accent-soft: #2a2119;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.7 -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo',
+    'Segoe UI', system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+a { color: inherit; }
+
+main {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 1.25rem 5rem;
+}
+
+/* ── 헤더 / 푸터 ────────────────────────────────────────── */
+header.site {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+header.site nav { display: flex; gap: 1rem; }
+header.site nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+header.site nav a:hover { color: var(--accent); }
+
+footer.site {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  border-top: 1px solid var(--border);
+  color: var(--faint);
+  font-size: 0.8rem;
+}
+
+/* ── 날짜 헤더 ──────────────────────────────────────────── */
+.day-head { padding: 2rem 0 2.5rem; }
+.day-head time {
+  display: block;
+  color: var(--faint);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.6rem;
+}
+.day-head h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 4.5vw, 2rem);
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0.85rem 0 0;
+}
+
+/* ── 카드 ───────────────────────────────────────────────── */
+.cards { display: flex; flex-direction: column; gap: 1rem; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.35rem 1.4rem;
+}
+.card.compact { padding: 1rem 1.2rem; }
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.num, .card-head .date {
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
+.chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.chip {
+  font-size: 0.68rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+.card h2 a { text-decoration: none; }
+.card h2 a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.orig {
+  margin: 0.3rem 0 0;
+  color: var(--faint);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.tldr { margin: 0.7rem 0 0; color: var(--text); }
+
+.points {
+  margin: 0.85rem 0 0;
+  padding-left: 1.05rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.points li { margin: 0.25rem 0; }
+
+.why {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: var(--bg);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+}
+.why strong {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+.why p { margin: 0; font-size: 0.92rem; }
+
+blockquote {
+  margin: 1rem 0 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--border);
+}
+blockquote p { margin: 0.2rem 0; font-size: 0.88rem; }
+.q-en { color: var(--faint); font-style: italic; font-size: 0.8rem; }
+
+.meta {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  color: var(--faint);
+  font-size: 0.76rem;
+}
+.meta i { font-style: normal; opacity: 0.5; }
+.meta .secondary {
+  margin-left: auto;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* 정독 항목은 살짝 강조 */
+.card.depth-deep { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+
+/* ── 목록 ───────────────────────────────────────────────── */
+.recent, .also { margin-top: 3rem; }
+.recent h3, .also h3 {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  text-transform: uppercase;
+  margin: 0 0 0.9rem;
+}
+
+.daylist { list-style: none; margin: 0; padding: 0; }
+.daylist a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  font-size: 0.88rem;
+}
+.daylist a:hover { color: var(--accent); }
+.daylist time {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  flex: none;
+}
+.daylist span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.daylist em { color: var(--faint); font-style: normal; font-size: 0.74rem; flex: none; }
+
+.also ul { list-style: none; margin: 0; padding: 0; }
+.also li { padding: 0.45rem 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+.also .src { color: var(--faint); font-size: 0.74rem; margin-left: 0.5rem; }
+
+.more { display: inline-block; margin-top: 1rem; color: var(--accent); font-size: 0.85rem; text-decoration: none; }
+
+details { border-bottom: 1px solid var(--border); padding: 0.5rem 0; }
+summary { cursor: pointer; padding: 0.5rem 0; font-weight: 600; font-size: 0.95rem; }
+summary em { color: var(--faint); font-style: normal; font-weight: 400; font-size: 0.8rem; }
+
+.failures { margin-top: 2rem; color: var(--faint); font-size: 0.76rem; }
+
+/* ── 검색 ───────────────────────────────────────────────── */
+#q {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+#q:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+#stat { margin: 0.75rem 0 1.5rem; font-size: 0.8rem; }
+
+@media (max-width: 480px) {
+  .card { padding: 1.1rem 1.05rem; }
+  .daylist a { flex-wrap: wrap; gap: 0.35rem; }
+  .daylist span { flex-basis: 100%; white-space: normal; }
+}

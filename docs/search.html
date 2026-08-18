@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검색 · Daily Research</title>
+<meta name="description" content="전체 기록 검색">
+<meta property="og:title" content="검색 · Daily Research">
+<meta property="og:description" content="전체 기록 검색">
+<link rel="stylesheet" href="./assets/style.css">
+<link rel="alternate" type="application/rss+xml" title="Daily Research" href="./feed.xml">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="./index.html">Daily&nbsp;Research</a>
+  <nav>
+    <a href="./archive.html">아카이브</a>
+    <a href="./search.html">검색</a>
+    <a href="./feed.xml">RSS</a>
+  </nav>
+</header>
+<main>
+
+<section class="day-head">
+  <h1>검색</h1>
+  <p class="note">제목·요약·핵심 내용을 전부 뒤집니다. 6개월 뒤 "그 글 뭐였지"를 위한 페이지.</p>
+</section>
+<input id="q" type="search" placeholder="예: agent, streaming, 벤치마크…" autofocus autocomplete="off">
+<p id="stat" class="note"></p>
+<div id="results" class="cards"></div>
+<script>
+let INDEX = [];
+const $q = document.getElementById('q');
+const $r = document.getElementById('results');
+const $s = document.getElementById('stat');
+
+fetch('./search-index.json').then(r => r.json()).then(d => {
+  INDEX = d;
+  $s.textContent = d.length + '건 색인됨';
+  if ($q.value) run();
+});
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function run() {
+  const terms = $q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) { $r.innerHTML = ''; $s.textContent = INDEX.length + '건 색인됨'; return; }
+  const hits = INDEX.filter(it => terms.every(t => it.h.includes(t))).slice(0, 60);
+  $s.textContent = hits.length + '건 검색됨';
+  $r.innerHTML = hits.map(it => `<article class="card compact">
+    <div class="card-head"><span class="date">${esc(it.d)}</span></div>
+    <h2><a href="${esc(it.u)}" target="_blank" rel="noopener">${esc(it.t)}</a></h2>
+    <p class="tldr">${esc(it.s)}</p>
+    <div class="meta"><a class="secondary" href="./${it.d.slice(0,4)}/${it.d.slice(5,7)}/${it.d.slice(8,10)}.html">그날의 다이제스트 →</a></div>
+  </article>`).join('');
+}
+
+let timer;
+$q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 120); });
+</script>
+</main>
+<footer class="site">
+  <span>매일 아침 자동 생성 · Claude Code</span>
+</footer>
+</body>
+</html>

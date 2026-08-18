@@ -1,0 +1,25 @@
+{
+  "name": "daily-research",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "매일 아침 AI/웹개발/트렌드를 수집·큐레이션·번역해서 HTML로 기록하고 Slack으로 알리는 파이프라인",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "daily": "node src/cli.js run",
+    "dry": "node src/cli.js run --dry-run",
+    "collect": "node src/cli.js collect",
+    "curate": "node src/cli.js curate",
+    "render": "node src/cli.js render",
+    "notify": "node src/cli.js notify",
+    "slack:check": "node scripts/slack-check.js",
+    "serve": "python3 -m http.server 4000 --directory docs"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "jsdom": "^30.0.1",
+    "rss-parser": "^3.13.0"
+  }
+}
