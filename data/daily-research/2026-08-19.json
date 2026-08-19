@@ -1,0 +1,417 @@
+{
+  "date": "2026-08-19",
+  "job": "daily-research",
+  "generatedAt": "2026-08-19T00:33:24.614Z",
+  "headline": "에이전트를 만들 재료는 계속 열리는데, 그걸 돌릴 한도와 경계는 동시에 조여드는 날이었다.",
+  "curation_note": "오늘은 공개(Mojo 컴파일러, UI-Mate, turbovec)와 제약(Claude Code 한도 복귀, DDR5 485% 상승, 샌드박스·MCP 경계)이 정확히 맞물렸다. 그래서 '무엇이 새로 나왔나'와 '그걸 실제로 돌릴 때 뭐가 막히나'를 짝지어 골랐다. 인기 상위였던 Amazon 검색광고·Spirit 데이터 매각 같은 비즈니스 이슈는 실무 행동으로 이어지지 않아 also_noted 로 내렸다.",
+  "prompt_version": "v1",
+  "items": [
+    {
+      "id": "2d0194a0df57864b",
+      "title_ko": "Mojo, 컴파일러까지 Apache 2.0 오픈소스",
+      "title_original": "Mojo is now open source!",
+      "tldr": "Modular 이 Mojo 1.0 출시 다음 주에 컴파일러와 툴체인 전체를 Apache 2.0(LLVM 예외)으로 공개했다.",
+      "points": [
+        "stdlib·커널 코드에 이어 컴파일러 본체와 툴체인까지 전부 공개됐다",
+        "Apache 2.0 + LLVM 예외 — 컴파일된 바이너리 배포에 제약이 없다",
+        "4년간 커뮤니티는 열려 있었지만 컴파일러는 닫혀 있었다",
+        "컴파일러 기여는 아직 안 받는다. 연말 수용을 목표로 한다"
+      ],
+      "why_it_matters": "GPU·AI 가속기를 겨냥한 언어를 이제 소스에서 직접 빌드하고 내부 동작을 확인할 수 있다. 커널을 튜닝하거나 컴파일러가 이상하게 도는 걸 의심할 때 추측 대신 코드를 읽으면 된다. 다만 기여 창구가 아직 닫혀 있어 당장은 '읽을 수 있는 오픈소스'에 가깝고, 패치를 올려 고치는 건 연말 이후 얘기다.",
+      "quote": {
+        "original": "we've found that small and tight-knit design teams (not committees) are the best for finding the \"soul\" of a language, but that feedback from a broader community is essential to escape an echo chamber",
+        "ko": "언어의 '영혼'을 찾는 데는 위원회가 아니라 작고 긴밀한 설계 팀이 최선이지만, 반향실을 벗어나려면 더 넓은 커뮤니티의 피드백이 필수적이다"
+      },
+      "topics": [
+        "tool",
+        "ai"
+      ],
+      "depth": "read",
+      "reading_minutes": 5,
+      "url": "https://modular.com/blog/mojo-open-source",
+      "source": "Hacker News",
+      "source_id": "hackernews",
+      "author": "visheshdembla",
+      "published_at": "2026-08-18T16:23:24Z",
+      "discussion_url": "https://news.ycombinator.com/item?id=49348079",
+      "signals": {
+        "points": 124,
+        "comments": 29
+      }
+    },
+    {
+      "id": "5ba78b757300e8cc",
+      "title_ko": "에이전트 메모리는 스위치가 아니라 용량이다",
+      "title_original": "How Much Memory Does Your Agent Actually Need?",
+      "tldr": "IBM Research 가 8개 모델에 자기 증류한 guideline 을 주입해 비교했더니, 메모리의 최적량이 모델 능력대에 따라 갈렸다.",
+      "points": [
+        "강한 모델은 전체 guideline set 을 다 소화한다 — DeepSeek-V3.2 는 +9.5pp",
+        "약한 모델엔 선별 retrieval — gpt-oss-120b 는 +16.1pp, 토큰은 +5%",
+        "전체 주입은 같은 모델에서 개선이 더 작고 토큰은 약 50% 더 들었다",
+        "이미 포화된 모델(GLM-5)은 측정 가능한 개선이 없었다"
+      ],
+      "why_it_matters": "에이전트에 메모리를 붙일 때 '많이 넣으면 좋아진다'는 가정이 여기서 깨진다. 쓰는 모델이 어느 구간에 있는지 모르고 전체를 주입하면 토큰만 절반 더 쓰고 정확도는 오히려 떨어질 수 있다. 붙이기 전에 baseline / 전체 주입 / 선별 retrieval 세 구성을 한 번씩 재보는 게 사실상 필수 작업이 된다. 파라미터 수로는 어느 구간인지 판별할 수 없다는 점도 같이 확인됐다.",
+      "quote": {
+        "original": "Agentic memory is not a feature you switch on. It's a dose you calibrate to the model.",
+        "ko": "에이전틱 메모리는 켜고 끄는 기능이 아니다. 모델에 맞춰 조절하는 용량이다."
+      },
+      "topics": [
+        "ai",
+        "paper"
+      ],
+      "depth": "deep",
+      "reading_minutes": 12,
+      "url": "https://huggingface.co/blog/ibm-research/altk-evolve-hmm",
+      "source": "Hugging Face",
+      "source_id": "huggingface-blog",
+      "author": "Hugging Face - Blog",
+      "published_at": "2026-08-18T18:09:38.000Z",
+      "discussion_url": null,
+      "signals": {}
+    },
+    {
+      "id": "ad993f634943aadb",
+      "title_ko": "텐센트, Apache 2.0 GUI 에이전트 UI-Mate 공개",
+      "title_original": "tencent/UI-Mate-27B · Hugging Face",
+      "tldr": "스크린샷만 보고 마우스·키보드 조작을 내는 27B 오픈웨이트 컴퓨터 유즈 에이전트가 Apache 2.0 으로 나왔다.",
+      "points": [
+        "OSWorld-Verified 평균 77.0, WindowsAgentArena 66.2",
+        "Qwen3.6-27B 기반. SFT 뒤 실행 가능한 GUI 환경에서 온라인 RL",
+        "좌표 재생이 아니라 현재 화면을 근거로 매 스텝 재계획한다",
+        "vLLM 으로 바로 서빙된다. 27B·9B 두 체크포인트"
+      ],
+      "why_it_matters": "컴퓨터 유즈를 프론티어 API 없이 로컬에서 돌려볼 선택지가 생겼다. 27B 에 tensor parallel 2 면 개인 장비 범위 안이고 Apache 2.0 이라 사내 자동화에 붙이는 데 라이선스 제약이 없다. 대신 모델 카드가 직접 prompt injection 과 비가역 조작을 경고하니, 격리된 환경과 사람 확인 단계를 전제로 설계해야 한다.",
+      "quote": {
+        "original": "Do not treat a model-reported success as proof that the intended outcome was achieved.",
+        "ko": "모델이 성공했다고 보고한 것을 의도한 결과가 실제로 이뤄졌다는 증거로 받아들이지 마라."
+      },
+      "topics": [
+        "ai",
+        "tool"
+      ],
+      "depth": "read",
+      "reading_minutes": 7,
+      "url": "https://huggingface.co/tencent/UI-Mate-27B",
+      "source": "r/LocalLLaMA",
+      "source_id": "reddit-localllama",
+      "author": "/u/pmttyji",
+      "published_at": "2026-08-18T06:42:32.000Z",
+      "discussion_url": "https://www.reddit.com/r/LocalLLaMA/comments/1vrhg08/tencentuimate27b_hugging_face/",
+      "signals": {}
+    },
+    {
+      "id": "c99f54343031ec1f",
+      "title_ko": "31GB 인덱스를 4GB로 줄인 Rust 벡터 검색",
+      "title_original": "Turbovec – Google's TurboQuant for vector search in Rust",
+      "tldr": "Google Research 의 TurboQuant 를 Rust 로 구현해 1000만 문서 인덱스를 4GB 에 담고 FAISS 보다 빠르게 검색한다.",
+      "points": [
+        "float32 로 31GB 쓰던 코퍼스가 4GB 로 들어간다",
+        "train 단계가 없다 — 넣으면 인덱싱되고 재빌드도 파라미터 튜닝도 없다",
+        "FAISS IndexPQFastScan 대비 4-bit 에서 평균 3.4배 빠르다",
+        "allowlist 필터를 SIMD 커널 안에서 처리해 선택적 필터에 recall 손실이 없다"
+      ],
+      "why_it_matters": "RAG 인덱스를 managed 서비스에 올릴 이유가 하나 줄었다. train 단계가 없다는 건 코퍼스가 커질 때마다 재학습·재빌드 파이프라인을 짜지 않아도 된다는 뜻이고, incremental sync 가 있어 크래시 안전한 로컬 인덱스를 그냥 파일로 굴릴 수 있다. LangChain·LlamaIndex·Haystack 의 in-memory 스토어는 import 만 바꿔 대체된다.",
+      "quote": {
+        "original": "No managed service, no data leaving your machine or VPC.",
+        "ko": "managed 서비스도 없고, 데이터가 내 장비나 VPC 를 떠나지도 않는다."
+      },
+      "topics": [
+        "ai",
+        "tool",
+        "infra"
+      ],
+      "depth": "read",
+      "reading_minutes": 8,
+      "url": "https://github.com/RyanCodrai/turbovec",
+      "source": "Hacker News",
+      "source_id": "hackernews",
+      "author": "fittingopposite",
+      "published_at": "2026-08-18T18:07:21Z",
+      "discussion_url": "https://news.ycombinator.com/item?id=49349898",
+      "signals": {
+        "points": 192,
+        "comments": 26
+      }
+    },
+    {
+      "id": "cbbf0d1978bbe4dd",
+      "title_ko": "3060 4장에 144GB 모델과 36만 컨텍스트를 얹다",
+      "title_original": "Running DeepSeek V4 Flash Q4_K_XL at ~100 tok/s prompt processing on 4× RTX 3060 12GB",
+      "tldr": "VRAM 48GB 짜리 RTX 3060 4장으로 144GiB DeepSeek-V4-Flash 를 돌리면서 36만 토큰 컨텍스트를 유지한 설정이 공개됐다.",
+      "points": [
+        "총 VRAM 48GB + DDR4 128GB 로 약 144GiB 모델을 올렸다",
+        "-ncmoe 34 로 MoE 레이어를 CPU 로 내리고 -ot 로 특정 블록만 GPU 에 남긴다",
+        "KV cache 는 Q8_0, 컨텍스트는 368,640 토큰",
+        "prompt processing 은 약 100 tok/s"
+      ],
+      "why_it_matters": "프론티어급 MoE 를 소비자 GPU 로 돌릴 때 병목은 총 VRAM 이 아니라 '어떤 레이어를 어디에 두느냐'라는 게 실측으로 나왔다. -ncmoe 와 -ot 조합이 그 조절 손잡이다. 반대로 prompt processing 100 tok/s 는 대화용으로 답답한 숫자라, 이 구성은 배치성 작업에 맞다.",
+      "topics": [
+        "ai",
+        "infra"
+      ],
+      "depth": "read",
+      "reading_minutes": 4,
+      "url": "https://i.redd.it/lav8jwie65kh1.jpeg",
+      "source": "r/LocalLLaMA",
+      "source_id": "reddit-localllama",
+      "author": "/u/syscomua",
+      "published_at": "2026-08-18T14:15:29.000Z",
+      "discussion_url": "https://www.reddit.com/r/LocalLLaMA/comments/1vrqf4f/running_deepseek_v4_flash_q4_k_xl_at_100_toks/",
+      "signals": {}
+    },
+    {
+      "id": "c3041d00b4ad3831",
+      "title_ko": "기술서 PDF를 에이전트 스킬로 바꾸는 도구",
+      "title_original": "Leutenegger/book-to-skill",
+      "tldr": "책이나 문서 묶음을 챕터 단위 Agent Skill 로 변환해, 컨텍스트에 통째로 넣는 것보다 24~51배 적은 토큰으로 답하게 한다.",
+      "points": [
+        "요약이 아니라 구조 — 프레임워크·판단 규칙·안티패턴·챕터별 파일로 쪼갠다",
+        "SKILL.md 약 4,000토큰, 챕터 파일은 물어볼 때만 로드된다",
+        "Claude Code·Copilot CLI·Amp 가 같은 SKILL.md 포맷을 읽는다",
+        "결정론적 Python 추출기 + 스펙 기반 생성기 두 단계로 나뉜다"
+      ],
+      "why_it_matters": "책만이 아니라 사내 문서·ADR·런북·RFC 처럼 자주 다시 여는 자료에 그대로 적용된다. 핵심은 on-demand 로딩이다 — 스킬을 여러 개 붙여도 평소 컨텍스트 예산을 먹지 않으니 참조 자료를 상시로 깔아둘 수 있다. 처리는 로컬에서 끝나지만 저작권 있는 책으로 만든 스킬을 재배포하면 안 된다.",
+      "quote": {
+        "original": "If you re-open a document often enough to wish you'd memorized it, it's a candidate.",
+        "ko": "외워뒀으면 좋았겠다 싶을 만큼 자주 다시 여는 문서라면 후보다."
+      },
+      "topics": [
+        "tool",
+        "ai"
+      ],
+      "depth": "read",
+      "reading_minutes": 6,
+      "url": "https://github.com/Leutenegger/book-to-skill",
+      "source": "GitHub Trending",
+      "source_id": "github-trending",
+      "author": "Leutenegger",
+      "published_at": "2026-08-13T13:15:23Z",
+      "discussion_url": null,
+      "signals": {
+        "points": 1189,
+        "comments": 142
+      }
+    },
+    {
+      "id": "684bacf7345eca9f",
+      "title_ko": "Claude Code 주간 한도 50% 증량, 8월 31일 종료",
+      "title_original": "Claude Code May–August 2026 weekly limits promotion",
+      "tldr": "5월 13일부터 적용돼 온 Claude Code 주간 사용 한도 50% 인상 프로모션이 8월 31일로 끝나고 표준 한도로 돌아간다.",
+      "points": [
+        "Pro·Max·Team 과 레거시 seat 기반 Enterprise 가 대상이다",
+        "주간 한도만 오른다 — 5시간 한도는 영향이 없다",
+        "CLI·IDE 확장·데스크톱·웹 모든 경로에 동일하게 적용된다",
+        "종료는 8월 31일 23:59 PT. 플랜이나 요금 변경은 없다"
+      ],
+      "why_it_matters": "지금 쓰고 있는 주간 여유분이 프로모션이라는 뜻이다. 9월부터 체감 한도가 3분의 2로 줄어드니, 이 한도에 맞춰 돌리던 배치성 작업이나 상시 에이전트가 있으면 미리 계획을 다시 잡아야 한다. /usage 로 현재 값을 기록해두면 전후 비교가 된다.",
+      "quote": {
+        "original": "After August 31, 2026, weekly usage limits in Claude Code return to their standard levels.",
+        "ko": "2026년 8월 31일 이후 Claude Code 의 주간 사용 한도는 표준 수준으로 돌아간다."
+      },
+      "topics": [
+        "tool",
+        "trend"
+      ],
+      "depth": "skim",
+      "reading_minutes": 2,
+      "url": "https://support.claude.com/en/articles/15910845-claude-code-may-august-2026-weekly-limits-promotion",
+      "source": "Hacker News",
+      "source_id": "hackernews",
+      "author": "tyre",
+      "published_at": "2026-08-18T17:02:15Z",
+      "discussion_url": "https://news.ycombinator.com/item?id=49348751",
+      "signals": {
+        "points": 253,
+        "comments": 223
+      }
+    },
+    {
+      "id": "ed6b434ddabf20bb",
+      "title_ko": "Vercel, 샌드박스 탈출에 최대 100만 달러",
+      "title_original": "$1 million hacker challenge for Vercel Sandbox",
+      "tldr": "8월 18일부터 2주간 Vercel Sandbox 의 격리 경계를 깨는 연구자에게 총 100만 달러까지 지급하는 공개 HackerOne 프로그램이 열렸다.",
+      "points": [
+        "리포트당 최대 5만 달러, 총 풀 100만 달러. 9월 1일 마감",
+        "보안 경계는 컨테이너가 아니라 Firecracker microVM 이다",
+        "컨테이너 namespace 탈출만으로는 범위 밖 — DX 기능이라고 명시했다",
+        "네트워크 경계는 host 쪽에서 강제하고 자격증명은 microVM 안에 들어가지 않는다"
+      ],
+      "why_it_matters": "에이전트에 코드 실행을 맡기는 구조를 짜고 있다면 이 프로그램이 나눈 'compute 경계 / network 경계' 두 축이 그대로 점검 목록이 된다. Vercel 이 강조하는 건 두 번째다 — VM 을 못 깨도 계산에 넣지 않은 네트워크 경로 하나로 격리가 무너진다. 2주 뒤 공개될 후속 글이 실제 기법 목록이 될 테니 그때 다시 볼 값이 있다.",
+      "quote": {
+        "original": "they only need one network path the security model failed to account for",
+        "ko": "보안 모델이 계산에 넣지 못한 네트워크 경로 하나만 있으면 된다"
+      },
+      "topics": [
+        "web",
+        "infra"
+      ],
+      "depth": "read",
+      "reading_minutes": 6,
+      "url": "https://vercel.com/blog/one-million-dollar-hacker-challenge-for-vercel-sandbox",
+      "source": "Vercel",
+      "source_id": "vercel",
+      "author": "Andy Riancho",
+      "published_at": "2026-08-18T13:00:00.000Z",
+      "discussion_url": null,
+      "signals": {}
+    },
+    {
+      "id": "eb926440ea98018c",
+      "title_ko": "SQL을 컴파일 타임에 검증하는 Acadia 공개 알파",
+      "title_original": "Rethinking Database Programming",
+      "tldr": "테이블과 엔드포인트를 Elm 스타일 타입으로 정의하면 컴파일 타임에 SQL 로 내려주는 Acadia 가 공개 알파로 나왔다.",
+      "points": [
+        "custom type·enum 을 nullable 컬럼 조합이나 JSON 으로 손수 풀지 않아도 된다",
+        "마이그레이션을 실행 전에 컴파일러가 검증한다",
+        "생성된 SQL 을 그대로 출력해줘 품질을 직접 확인할 수 있다",
+        "client·server·database 가 타입을 공유한다. 현재 Elm·Haskell 지원"
+      ],
+      "why_it_matters": "ORM 이 아니라 컴파일러로 접근한다는 점이 다르다. 컬럼 타입을 바꾸면 클라이언트 코드에서 에러가 뜨는 구조라, 스테이징과 프로덕션 스키마가 미묘하게 달라서 터지는 사고를 타입 검사 단계로 끌어올린다. 지원 언어가 둘뿐인 공개 알파라 당장 도입할 물건은 아니지만, 마이그레이션을 사전 검증한다는 발상 자체가 참고할 만하다.",
+      "quote": {
+        "original": "We know the column types. We know the types we want them to be. Why not have the compiler verify the migrations beforehand?!",
+        "ko": "컬럼 타입도 알고, 그걸 어떤 타입으로 바꾸려는지도 안다. 그런데 왜 컴파일러가 마이그레이션을 미리 검증해주지 않는가?"
+      },
+      "topics": [
+        "web",
+        "tool"
+      ],
+      "depth": "read",
+      "reading_minutes": 9,
+      "url": "https://acadia.engineering/blog/rethinking-database-programming",
+      "source": "Hacker News",
+      "source_id": "hackernews",
+      "author": "honungsburk",
+      "published_at": "2026-08-18T07:28:27Z",
+      "discussion_url": "https://news.ycombinator.com/item?id=49342530",
+      "signals": {
+        "points": 222,
+        "comments": 128
+      }
+    },
+    {
+      "id": "25f97e26ea36c89e",
+      "title_ko": "Cloudflare, 헤더로 MCP 트래픽을 골라낸다",
+      "title_original": "How Cloudflare detects MCP traffic and helps secure it",
+      "tldr": "Cloudflare Gateway 가 MCP-Protocol-Version 헤더로 MCP 요청을 식별해, 승인되지 않은 shadow MCP 사용을 찾아내고 Portal 경유만 허용하도록 막을 수 있게 됐다.",
+      "points": [
+        "도메인 목록이 아니라 MCP-Protocol-Version 헤더로 판별한다",
+        "experimental.is_mcp 셀렉터 하나로 정책을 쓴다",
+        "Portal 경유 요청은 mcp_portal 로 표시돼 직접 연결과 구분된다",
+        "TLS 복호화가 전제다 — 로컬 stdio 서버와 사외 연결은 안 보인다"
+      ],
+      "why_it_matters": "팀원들이 각자 붙여둔 MCP 서버가 몇 개인지 아무도 모르는 게 기본 상태인데, 그걸 처음으로 목록과 사용량으로 볼 수 있게 됐다. 동시에 한계가 분명하다 — 로컬 stdio 가 안 보인다는 건 개인 장비에서 돌리는 MCP 는 이 방법으로 잡히지 않는다는 뜻이고, 현실에서는 그쪽이 더 많다. 네트워크 경유 서버만 통제 대상으로 잡고 나머지는 다른 수단이 필요하다.",
+      "quote": {
+        "original": "Top MCP servers seen outside your Portals, which is the shadow MCP traffic that matters most",
+        "ko": "Portal 밖에서 관측된 상위 MCP 서버들 — 가장 중요한 shadow MCP 트래픽이다"
+      },
+      "topics": [
+        "web",
+        "infra"
+      ],
+      "depth": "read",
+      "reading_minutes": 5,
+      "url": "https://blog.cloudflare.com/mcp-security-updates",
+      "source": "Cloudflare Blog",
+      "source_id": "cloudflare",
+      "author": "AJ Gerstenhaber",
+      "published_at": "2026-08-14T13:12:12.000Z",
+      "discussion_url": null,
+      "signals": {}
+    },
+    {
+      "id": "7c37af67a979f988",
+      "title_ko": "vLLM으로 옮기니 재순위화 모델이 6.2배",
+      "title_original": "우리 팀만의 vLLM 플러그인 만들기 1편 - 검색 AI 모델 서빙 성능 극대화하기",
+      "tldr": "네이버 플레이스 AI MLOps 가 검색·추천 스코어링 모델 서빙을 vLLM 기반으로 전환해 같은 모델·같은 GPU 에서 처리량을 최대 16.5배까지 끌어올린 과정이다.",
+      "points": [
+        "0.6B 재순위화 모델 처리량 63.85 QPS → 397.21 QPS (약 6.2배)",
+        "ABSA 단건 p50 지연시간 101.22ms → 16.43ms, 83.8% 감소",
+        "CLIP 이미지 랭킹은 최적화 5단계 누적으로 3.76 → 62.2 img/s",
+        "모델은 손대지 않았다. 런타임 효율과 서빙 경로만 바꿨다"
+      ],
+      "why_it_matters": "LLM 이 아닌 작은 스코어링·랭킹 모델도 vLLM 의 score 태스크로 옮기면 이만큼 남는다는 실측이다. Hugging Face Transformer.encode 로 직접 서빙하는 코드가 남아 있다면 그 자체가 병목일 수 있다는 뜻이기도 하다. 모델을 키우거나 GPU 를 늘리기 전에 먼저 볼 곳이 있다.",
+      "topics": [
+        "kr",
+        "infra"
+      ],
+      "depth": "deep",
+      "reading_minutes": 15,
+      "url": "https://d2.naver.com/helloworld/0525182",
+      "source": "네이버 D2",
+      "source_id": "naver-d2",
+      "author": "D2 Blog",
+      "published_at": "2026-08-10T16:39:25.000Z",
+      "discussion_url": null,
+      "signals": {}
+    },
+    {
+      "id": "c73a1aaa1506d030",
+      "title_ko": "DDR5 값이 1년에 최대 485% 올랐다",
+      "title_original": "메모리 가격, 12개월간 500% 상승",
+      "tldr": "PCPartPicker 의 2025·2026년 8월 비교에서 고용량 DDR5 평균 가격이 전년 대비 최대 485% 상승했다.",
+      "points": [
+        "DDR5-6400 128GB 키트 최저가 3,399달러 — 과거 최저가 329달러의 10배를 넘었다",
+        "DDR5-5600 64GB 평균은 191달러에서 1,118달러로 올랐다",
+        "상승폭은 고용량 구간에서 가장 크다"
+      ],
+      "why_it_matters": "로컬에서 큰 모델을 돌리는 구성이 조용히 비싸졌다. 오늘 같이 실린 3060 4장 + DDR4 128GB 사례처럼 시스템 RAM 으로 VRAM 부족을 메우는 접근이 정확히 이 가격에 부딪힌다. 장비 증설 계획이 있었다면 작년 기준으로 세운 예산은 지금 견적과 전혀 맞지 않는다.",
+      "topics": [
+        "kr",
+        "trend",
+        "infra"
+      ],
+      "depth": "skim",
+      "reading_minutes": 3,
+      "url": "https://news.hada.io/topic?id=32625",
+      "source": "GeekNews",
+      "source_id": "geeknews",
+      "author": "neo",
+      "published_at": "2026-08-18T21:36:58.000Z",
+      "discussion_url": null,
+      "signals": {}
+    }
+  ],
+  "also_noted": [
+    {
+      "title_ko": "Polars 치트시트 — O'Reilly 책 기반 공식 요약",
+      "url": "https://opensource.posit.co/resources/cheatsheets/polars",
+      "source": "Hacker News"
+    },
+    {
+      "title_ko": "아마존세: 검색 광고가 검색을 나쁘게 만든다",
+      "url": "https://seths.blog/2026/08/the-amazon-tax",
+      "source": "Hacker News"
+    },
+    {
+      "title_ko": "Google, 파산한 Spirit 항공 데이터를 1000만 달러에 낙찰",
+      "url": "https://theregister.com/ai-and-ml/2026/08/18/google-buys-crashed-airline-spirits-data-at-auction-because-ai/5288962",
+      "source": "Hacker News"
+    },
+    {
+      "title_ko": "Cursor, 자체 코드 호스팅 Origin 얼리 베타 공개",
+      "url": "https://news.hada.io/topic?id=32621",
+      "source": "GeekNews"
+    },
+    {
+      "title_ko": "Linux 7.3, VRAM 초과 상황의 성능 저하를 줄인다",
+      "url": "https://news.hada.io/topic?id=32620",
+      "source": "GeekNews"
+    },
+    {
+      "title_ko": "BGP RFC 9234 도입 현황 — Tier 1 두 곳이 OTC를 벗기고 있었다",
+      "url": "https://blog.cloudflare.com/rfc9234-bgp-role-model",
+      "source": "Cloudflare Blog"
+    },
+    {
+      "title_ko": "희귀 서적에 AirTag을 넣자 Amazon AI 훈련 시설에 도착했다",
+      "url": "https://news.hada.io/topic?id=32617",
+      "source": "GeekNews"
+    },
+    {
+      "title_ko": "Meta, 얼굴 인식·자동 녹화 특허 출원",
+      "url": "https://privacyguides.org/news/2026/08/17/meta-files-patent-for-facial-recognition-automatic-recording-of-people",
+      "source": "Hacker News"
+    }
+  ],
+  "failures": []
+}

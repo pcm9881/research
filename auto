@@ -16,9 +16,10 @@ import { loadJobs } from './core/registry.js';
 import { runJob } from './core/runner.js';
 import { tick, shouldRun } from './core/dispatcher.js';
 import { summarize } from './core/health.js';
-import { runHistory } from './core/state.js';
+import { runHistory, stateFor } from './core/state.js';
 import { doctor } from './core/doctor.js';
 import { publishSite, publishJob } from './core/publish.js';
+import { deliver } from './core/slack.js';
 import { today, nextFire } from './core/schedule.js';
 
 loadDotenv(path.join(P.root, '.env'));
@@ -72,6 +73,7 @@ async function main() {
     case 'tick':    return await cmdTick();
     case 'doctor':  return void (process.exitCode = (await doctor({ deep: flags.deep })).errors ? 1 : 0);
     case 'publish': return await cmdPublish();
+    case 'notify':  return await cmdNotify();
     case 'logs':    return cmdLogs();
     case 'history': return cmdHistory();
     case 'new':     return cmdNew();
@@ -161,6 +163,40 @@ async function cmdPublish() {
     else log.info(`${j.name}: 발행 설정이 없습니다. 건너뜀`);
   }
   await publishSite({ log });
+}
+
+// ── notify (아카이브에서 발송만) ───────────────────────────────────────
+// 콘텐츠는 멀쩡한데 전송만 실패한 경우를 위한 것입니다. 전체 재실행은
+// Claude 호출까지 다시 하므로 비쌉니다. 멱등성은 그대로 지켜집니다.
+async function cmdNotify() {
+  if (!arg) throw new Error('잡 이름이 필요합니다:  auto notify <job>');
+  const { jobs, errors } = await loadJobs({ only: arg });
+  if (errors.length) throw new Error(`${errors[0].name}: ${errors[0].error}`);
+  if (!jobs.length) throw new Error(`jobs/${arg} 을 찾을 수 없습니다`);
+
+  const entry = jobs[0];
+  const date = flags.date ?? today();
+  const file = path.join(P.archive(arg), `${date}.json`);
+  if (!fs.existsSync(file)) {
+    throw new Error(`${date} 아카이브가 없습니다: ${path.relative(P.root, file)}`);
+  }
+
+  const result = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const log = makeLogger({ prefix: arg });
+  const state = stateFor(arg);
+
+  if (flags.force) {
+    // 재발송이 필요한 경우(이전 전송이 깨졌을 때) 멱등성 기록을 지웁니다
+    for (const t of entry.meta.notify) state.clearDelivery(date, t.workspace, t.channel);
+    log.warn('--force: 기존 발송 기록을 지우고 다시 보냅니다.');
+  }
+
+  const { sent, failed } = await deliver({
+    job: entry.mod, meta: entry.meta, date, result, state, log,
+    dryRun: flags['dry-run'],
+  });
+  log.info(`발송 ${sent.length}건 / 실패 ${failed.length}건`);
+  if (failed.length) process.exitCode = 1;
 }
 
 // ── logs / history ────────────────────────────────────────────────────
@@ -258,6 +294,7 @@ ${C.b('auto')} — 개인 자동화 플랫폼
   ${C.b('auto history')} <job>       최근 실행 이력
   ${C.b('auto logs')} <job>          해당 날짜 로그
   ${C.b('auto publish')} [job]       digest → HTML 재생성
+  ${C.b('auto notify')} <job>        아카이브에서 발송만 (--force 로 재발송)
   ${C.b('auto tick')}                디스패처 (launchd 가 호출)
 
 옵션

@@ -187,6 +187,12 @@ export function stateFor(job) {
         .get(job, date, workspace, channel);
     },
 
+    /** 재발송을 위해 발송 기록을 지웁니다 (auto notify --force) */
+    clearDelivery(date, workspace, channel) {
+      d().prepare(`DELETE FROM delivered WHERE job = ? AND date = ? AND workspace = ? AND channel = ?`)
+        .run(job, date, workspace, channel);
+    },
+
     recordDelivery(date, workspace, channel, ts) {
       d()
         .prepare(`INSERT OR REPLACE INTO delivered (job, date, workspace, channel, ts, sent_at)

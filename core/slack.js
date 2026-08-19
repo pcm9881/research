@@ -38,14 +38,15 @@ export async function deliver({ job, meta, date, result, state, log, dryRun }) {
   const targets = meta.notify ?? [];
   if (!targets.length) {
     log.info('notify 대상이 없습니다. 발송 생략.');
-    return [];
+    return { sent: [], failed: [] };
   }
   if (typeof job.slack !== 'function') {
     log.warn(`${meta.name} 이 slack() 을 내보내지 않습니다. 발송 생략.`);
-    return [];
+    return { sent: [], failed: [] };
   }
 
   const sent = [];
+  const failed = [];
   for (const target of targets) {
     const ws = getWorkspace(target.workspace);
     const token = tokenFor(target.workspace);
@@ -59,7 +60,11 @@ export async function deliver({ job, meta, date, result, state, log, dryRun }) {
       log.warn(`  ${tag} — 토큰 없음, 건너뜀 (auto doctor 로 확인)`);
       continue;
     }
-    if (state.wasDelivered(date, target.workspace, target.channel)) {
+    // 멱등성 검사는 실제 전송일 때만. dry-run 에서 여기서 빠져나가면
+    // 메시지 생성 코드가 한 번도 실행되지 않습니다 — 실제로 이것 때문에
+    // slack() 의 크래시를 테스트에서 놓쳐 다이제스트가 하루 미발송됐습니다.
+    // dry-run 은 "보내는 것만 빼고 전부" 해야 의미가 있습니다.
+    if (!dryRun && state.wasDelivered(date, target.workspace, target.channel)) {
       log.info(`  ${tag} — 이미 발송됨 (멱등성), 건너뜀`);
       continue;
     }
@@ -69,6 +74,7 @@ export async function deliver({ job, meta, date, result, state, log, dryRun }) {
       payload = await job.slack(result, target);
     } catch (err) {
       log.error(`  ${tag} — 메시지 생성 실패: ${err.message}`);
+      failed.push({ ...target, error: `메시지 생성 실패: ${err.message}` });
       continue;
     }
     if (!payload || (!payload.blocks?.length && !payload.text)) {
@@ -113,9 +119,10 @@ export async function deliver({ job, meta, date, result, state, log, dryRun }) {
       if (/not_in_channel/.test(err.message)) {
         log.error(`     → 해당 채널에서 봇을 초대하세요 (/invite)`);
       }
+      failed.push({ ...target, error: err.message });
     }
   }
-  return sent;
+  return { sent, failed };
 }
 
 /**
